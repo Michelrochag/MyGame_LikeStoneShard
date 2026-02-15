@@ -13,22 +13,22 @@ A organização das pastas segue as melhores práticas para escalabilidade:
 ## Análise Técnica dos Scripts Atuais
 
 ### 1. PlayerController.cs
-- **O que está bom**: O uso de `targetGridPos` para evitar desalinhamento é excelente. A animação de pulo via `Coroutine` com `Mathf.Sin` dá um "suco" (juice) visual muito bom ao jogo.
-- **Pontos de Melhoria**:
-    - **Input Hardcoded**: As teclas estão fixas no código. No futuro, usar o *Unity Input System* permitirá remapeamento de teclas.
-    - **Dependência do TurnManager**: O Player chama o `TurnManager` diretamente. Para um código mais limpo, poderíamos usar um sistema de eventos (C# Events).
-    - **Colisão**: O `OverlapCircle` funciona, mas para um jogo de grid puro, checar diretamente uma matriz de dados ou usar `Physics2D.Raycast` pode ser mais preciso.
+- **O que está bom**: O uso de `targetGridPos` para evitar desalinhamento é uma implementação inteligente para o movimento em grid. A animação de pulo via `Coroutine` com `Mathf.Sin` adiciona um excelente "suco" visual, tornando o movimento mais dinâmico e responsivo.
+- **Pontos de Melhoria e Estudo com Gemini**:
+    - **Input System Moderno**: Atualmente, o input é tratado com `Input.GetKeyDown`, que é um sistema legado. Para um jogo moderno e com remapeamento de teclas, o *Unity Input System* é a melhor prática. **Peça ao Gemini:** "Como migrar o input do `PlayerController` para o novo Unity Input System, permitindo remapeamento de teclas?"
+    - **Desacoplamento do TurnManager**: O `PlayerController` chama `TurnManager.Instance.ExecuteEnemyTurn()` diretamente. Isso cria um acoplamento forte. Para um design mais flexível, considere usar eventos C#. **Peça ao Gemini:** "Como refatorar a chamada ao `TurnManager` usando eventos C# (delegates e events) para desacoplar o `PlayerController`?"
+    - **Colisão Precisa em Grid**: Embora `OverlapCircle` funcione, para um grid tático, uma verificação mais explícita baseada em `Tilemap` ou uma matriz de ocupação de grid pode ser mais robusta e performática. **Peça ao Gemini:** "Como melhorar a detecção de colisão do `PlayerController` para um sistema de grid, usando `Tilemap` ou uma matriz de ocupação?"
 
 ### 2. EnemyController.cs
-- **O que está bom**: A IA básica de perseguição já está funcional, decidindo entre movimento horizontal e vertical.
-- **Pontos de Melhoria**:
-    - **Falta de Verificação de Colisão**: Diferente do Player, o inimigo não checa se há uma parede ou outro inimigo antes de mover. Isso pode fazer com que ele "atravesse" obstáculos.
-    - **Busca por Tag**: `GameObject.FindGameObjectWithTag("Player")` é pesado se chamado toda hora. O ideal é que o inimigo receba a referência do Player uma única vez ou via um sistema de registro.
+- **O que está bom**: A lógica de IA reativa que busca o jogador (priorizando X ou Y) é um bom ponto de partida para a tomada de decisão do inimigo.
+- **Pontos de Melhoria e Estudo com Gemini**:
+    - **Verificação de Colisão para Inimigos**: Assim como o jogador, o inimigo precisa verificar se o caminho está livre antes de se mover para evitar atravessar obstáculos ou outros inimigos. **Peça ao Gemini:** "Como adicionar verificação de colisão ao `EnemyController` antes de cada movimento, similar ao `PlayerController`?"
+    - **Otimização da Busca pelo Player**: `GameObject.FindGameObjectWithTag("Player")` é uma operação custosa se executada a cada turno. O ideal é que o inimigo receba a referência do jogador uma única vez ou que o `TurnManager` a forneça. **Peça ao Gemini:** "Como otimizar a referência ao jogador no `EnemyController` para evitar `GameObject.FindGameObjectWithTag` a cada turno?"
+    - **IA Mais Estratégica (Stoneshard-like)**: A IA atual é reativa. Para um RPG tático, inimigos em *Stoneshard* consideram alcance de ataque, habilidades, e até mesmo recuo. **Peça ao Gemini:** "Como expandir a IA do `EnemyController` para incluir decisões mais estratégicas, como verificar alcance de ataque e priorizar alvos, inspiradas em *Stoneshard*?"
 
 ### 3. TurnManager.cs
-- **O que está bom**: O padrão Singleton (`Instance`) facilita o acesso. A lista de inimigos permite gerenciar múltiplos oponentes de uma vez.
-- **Pontos de Melhoria**:
-    - **Turnos Simultâneos**: Atualmente, todos os inimigos movem ao mesmo tempo. Em *Stoneshard*, as ações costumam ter uma leve sequência ou processamento que pode ser expandido para incluir iniciativa.
+- **O que está bom**: O padrão Singleton (`Instance`) é bem aplicado para um gerenciador global. A lista de `EnemyController` permite gerenciar múltiplos inimigos de forma centralizada.
+- **Pontos de Melhoria**: A principal melhoria seria aprofundar a gestão de turnos para permitir uma sequência mais granular de ações, talvez com um sistema de iniciativa ou fases de turno mais definidas, como em *Stoneshard*.
 
 ## Próximo Passo de Estudo: Sistema de Atributos e Combate Tático
 
